@@ -1452,6 +1452,11 @@ async function viewAdmin(){
   let h=`<div class="backrow"><button class="btn sec sm" onclick="go('#/')">← Back to Home</button></div><h1>Admin – Student Progress</h1><div class="meta" style="margin-bottom:10px">${CONFIG.SYNC_URL?'Source: Google Sheet (all devices)':'⚠ Source: this device only (Sync URL not set)'} · Total students: <b>${rows.length}</b></div>
   <div class="row2" style="margin-bottom:10px"><input id="sq" placeholder="Search by name / school / mobile" style="max-width:320px"><div><button class="btn sm sec" id="csv">⬇ CSV Download</button> <button class="btn sm sec" id="ex">Admin Logout</button></div></div>
   <div class="card" style="margin-bottom:12px"><b>🧰 Paper Builder &amp; Online Mock Tests</b><div class="meta" style="margin:4px 0 8px">Random ya Manual paper banaiye → PDF (Question paper / Answer key / Solution), Online mock test link, ya PPT.</div><button class="btn" onclick="pbNew();go('#/adminpaper')">➕ JEE Main paper</button> <button class="btn" style="background:#6d28d9" onclick="pbNew('adv');go('#/adminpaper')">🎯 JEE Advanced paper</button><div id="mocks" style="margin-top:10px"></div><div style="margin-top:14px;border-top:1px solid #dde;padding-top:10px"><b>📊 Mock test report (all tests)</b><div class="fgrid"><div><label class="f">From (blank = all)</label><input type="date" id="af"></div><div><label class="f">To (blank = all)</label><input type="date" id="at"></div><div><label class="f">Student name (optional)</label><input id="an" placeholder="type name"></div><div><label class="f">Report type</label><select id="am"><option value="student">Student-wise</option><option value="date">Date-wise</option><option value="test">Test-wise</option></select></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" onclick="admMockAll('pdf')">📄 Generate PDF</button><button class="btn sm sec" onclick="admMockAll('csv')">⬇ Excel/CSV</button></div><div class="meta" id="mallmsg"></div></div></div>
+  <div class="card" style="margin-bottom:12px"><b>🔎 Student Search &amp; Date-wise Export</b><div class="meta" style="margin:4px 0 8px">Student ka naam / mobile / school search kijiye (class filter laga sakte hain) → student chuniye → date range do → screen par dekhiye ya Excel(CSV) / PDF export kijiye.</div>
+  <div class="fgrid"><div><label class="f">Search</label><input id="ss_q" placeholder="Name / mobile / school"></div><div><label class="f">Standard</label><select id="ss_s"><option value="">All</option><option>11</option><option>12</option><option>Dropper / Repeater</option><option>Other</option></select></div><div><label class="f">Division</label><select id="ss_d"><option value="">All</option>${'ABCDEFGHIJKLMN'.split('').map(x=>'<option>'+x+'</option>').join('')}<option>No division</option></select></div><div><label class="f">Year</label><select id="ss_y"><option value="">All</option><option>2025-26</option><option>2026-27</option><option>2027-28</option><option>2028-29</option></select></div></div>
+  <div class="meta" id="ss_n" style="margin:6px 0"></div><div id="ss_l" style="max-height:230px;overflow:auto;border:1px solid #e5e7eb;border-radius:8px"></div>
+  <div id="ss_sel" style="display:none;margin-top:10px"><div style="font-weight:700;color:var(--b)" id="ss_nm"></div><div class="fgrid"><div><label class="f">From (blank = all)</label><input type="date" id="ss_f"></div><div><label class="f">To (blank = all)</label><input type="date" id="ss_t"></div></div>
+  <div class="rowbtn" style="margin-top:8px"><button class="btn" onclick="ssShow()">👁 Show data</button><button class="btn sec" onclick="ssCsv()">⬇ Excel (CSV)</button><button class="btn sec" onclick="ssPdf()">⬇ PDF</button><span class="meta" id="ss_m" style="margin:0"></span></div><div id="ss_out" style="margin-top:10px"></div></div></div>
   <div class="card" style="margin-bottom:12px"><b>📄 Date-wise PDF Report</b><div class="meta" style="margin:4px 0 8px">Dates chuniye → Download PDF (student name, kitna attempt kiya, day-wise, chapter-wise).</div>
   <div class="fgrid"><div><label class="f">Standard</label><select id="rfs"><option value="">All</option><option>11</option><option>12</option><option>Dropper / Repeater</option><option>Other</option></select></div><div><label class="f">Division</label><select id="rfd"><option value="">All</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option><option>J</option><option>K</option><option>L</option><option>M</option><option>N</option><option>No division</option></select></div><div><label class="f">Year</label><select id="rfy"><option value="">All</option><option>2025-26</option><option>2026-27</option><option>2027-28</option><option>2028-29</option></select></div><div><label class="f">Branch</label><select id="rfb"><option value="">All</option><option>JEE (Engineering)</option><option>NEET (Medical)</option><option>JEE + NEET (Both)</option><option>Foundation / Other</option></select></div><div><label class="f">City</label><input id="rfc" placeholder="All cities"></div></div>
   <div class="fgrid"><div><label class="f">From</label><input type="date" id="rdf"></div><div><label class="f">To</label><input type="date" id="rdt"></div><div><label class="f">Student</label><select id="rst"><option value="">All students</option>${rows.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select></div></div>
@@ -1462,7 +1467,7 @@ async function viewAdmin(){
   const draw=()=>{const q=$('#sq').value.toLowerCase();let n=0;
     $('#tb').innerHTML=rows.filter(s=>(s.name+s.school+s.mobile).toLowerCase().includes(q)).map(s=>{n++;const o=overall(s),tx=timeStat(s);return `<tr style="cursor:pointer" onclick="admDetail('${esc(s.id)}')"><td>${n}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.std||'')}</td><td>${esc(s.div||'')}</td><td>${esc(s.br||'')}</td><td>${esc(s.city||'')}</td><td>${esc(s.school)}</td><td>${esc(s.mobile)}</td><td>${esc(s.pin)}</td><td>${o.CD}/${o.C} <span class="meta">(${o.C-o.CD} pending)</span></td><td>${o.TD}/${o.T} <span class="meta">(${o.T-o.TD} pending)</span></td><td>${o.A}/${o.Q}</td><td style="color:var(--g)"><b>${o.OK}</b></td><td style="color:var(--r)"><b>${o.A-o.OK}</b></td><td>${o.A?Math.round(100*o.OK/o.A)+'%':'-'}</td><td>${tx.sessions}</td><td>${fmtL(tx.practiceSecs)}</td><td>${tx.avgSecs?fmtL(tx.avgSecs):'–'}</td><td>${fmt(s.last)}</td><td>${examCell(s)}</td></tr>`}).join('')||'<tr><td colspan="15">No students found.</td></tr>'};
   (()=>{const d=new Date(),f=x=>x.toISOString().slice(0,10);$('#rdt').value=f(d);d.setDate(d.getDate()-6);$('#rdf').value=f(d)})();
-  $('#rpdf').onclick=()=>admPdf();admMocks();
+  $('#rpdf').onclick=()=>admPdf();admMocks();try{ssInit(rows)}catch(e){console.log(e)}
   $('#sq').oninput=draw;draw();
   $('#ex').onclick=()=>{ADMIN_OK=false;ADMIN_KEY='';go('#/')};
   $('#csv').onclick=()=>{
@@ -1471,6 +1476,52 @@ async function viewAdmin(){
     const csv='\ufeff'+ln.map(r=>r.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(',')).join('\n');
     const b=new Blob([csv],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(b);const l=document.createElement('a');l.href=u;l.download='SVV_students_progress.csv';l.click();setTimeout(()=>URL.revokeObjectURL(u),2000)};
 }
+
+/* ---- admin: student search & date-wise export ---- */
+let SSR=[],SSID='';
+function ssInit(rows){SSR=rows;SSID='';
+  ['ss_q','ss_s','ss_d','ss_y'].forEach(id=>{const e=$('#'+id);e.oninput=ssList;e.onchange=ssList});ssList()}
+function ssList(){
+  const q=$('#ss_q').value.toLowerCase().trim(),fs=$('#ss_s').value,fd=$('#ss_d').value,fy=$('#ss_y').value;
+  const l=SSR.filter(s=>(!q||(s.name+' '+s.school+' '+s.mobile).toLowerCase().includes(q))&&(!fs||s.std===fs)&&(!fd||s.div===fd)&&(!fy||s.yr===fy)).sort((a,b)=>a.name.localeCompare(b.name));
+  $('#ss_n').textContent=l.length+' student(s) found';
+  $('#ss_l').innerHTML=l.slice(0,300).map(s=>`<div onclick="ssPick('${esc(s.id)}')" style="padding:8px 10px;border-bottom:1px solid #eee;cursor:pointer;${s.id===SSID?'background:#e0e9ff':''}"><b>${esc(s.name)}</b> <span class="meta">· Std ${esc(s.std||'-')} ${esc(s.div||'')} · ${esc(s.yr||'')} · ${esc(s.school||'')} · ${esc(s.mobile||'')}</span></div>`).join('')||'<div style="padding:10px" class="meta">No student found.</div>'}
+function ssPick(id){SSID=id;const s=SSR.find(x=>x.id===id);$('#ss_sel').style.display='block';$('#ss_nm').textContent='Selected: '+s.name+' (Std '+(s.std||'-')+' '+(s.div||'')+')';$('#ss_out').innerHTML='';ssList()}
+function ssRange(){const f=$('#ss_f').value,t=$('#ss_t').value;const fr=f?new Date(f+'T00:00:00').getTime():0,to=t?new Date(t+'T23:59:59').getTime():Date.now()+864e5;return{f,t,fr,to}}
+function ssData(){
+  const s=SSR.find(x=>x.id===SSID);if(!s)return null;const{f,t,fr,to}=ssRange();
+  if(f&&t&&fr>to){$('#ss_m').textContent='From date, To date se badi hai.';return null}
+  const kp=k=>{const a=k.split('-');const tn=a[a.length-2],qi=+a[a.length-1];const id=a.slice(0,-2).join('-');const c=DATA.find(x=>x.id===id);const tp=c&&c.topics.find(x=>String(x.n)===tn);return{ch:c?(c.dn||c.name):id,tp:tp?String(tp.title||('Topic '+tn)).replace(/<[^>]*>/g,''):('Topic '+tn),q:qi+1}};
+  const at=pgAttempts(s,fr,to).map(a=>{const x=kp(a.k);return{ts:a.ts,ch:x.ch,tp:x.tp,q:x.q,res:a.res===1?'Correct':'Wrong',secs:a.secs}}).sort((a,b)=>a.ts-b.ts);
+  const stamped=new Set();for(const k in s.progress){if(k.indexOf('__')===0)continue;const v=s.progress[k];if(v&&v.length>=4&&v[2]>1e11){const a=k.split('-');stamped.add(a.slice(0,-2).join('-')+'-'+a[a.length-2])}}
+  const sess=(s.sessions||[]).filter(ss=>ss.t&&ss.t>=fr&&ss.t<=to&&ss.att&&!stamped.has(ss.cid+'-'+ss.tn)).map(ss=>{const x=kp(ss.cid+'-'+ss.tn+'-0');return{ts:ss.t,ch:x.ch,tp:x.tp,att:ss.att,ok:ss.ok,secs:ss.dur||0}});
+  const ex=examList(s).filter(e=>e.t>=fr&&e.t<=to);
+  return{s,f,t,at,sess,ex}}
+function ssShow(){
+  const d=ssData();if(!d)return;const{s,at,sess,ex}=d;
+  const ok=at.filter(a=>a.res==='Correct').length+sess.reduce((x,y)=>x+y.ok,0),n=at.length+sess.reduce((x,y)=>x+y.att,0);
+  const days={};at.forEach(a=>{const k=pgDay(a.ts);(days[k]=days[k]||{ts:a.ts,r:[]}).r.push(a)});
+  let h=`<div class="meta"><b>${n}</b> attempted · <span style="color:var(--g)"><b>${ok}</b> correct</span> · <span style="color:var(--r)"><b>${n-ok}</b> wrong</span> · Accuracy <b>${n?Math.round(100*ok/n):0}%</b> · Practice exams <b>${ex.length}</b></div>`;
+  if(!n&&!ex.length)h+='<div class="meta" style="margin-top:8px">Is date range me koi attempt nahi mila.</div>';
+  Object.keys(days).sort((a,b)=>days[a].ts-days[b].ts).forEach(k=>{const r=days[k].r,o=r.filter(x=>x.res==='Correct').length;
+    h+=`<div style="margin-top:10px;font-weight:700;background:#e0e9ff;padding:5px 8px;border-radius:6px">${k} — ${r.length} attempted, ${o} correct, ${r.length-o} wrong</div><div class="tw"><table class="adm"><thead><tr><th>Time</th><th>Chapter</th><th>Topic</th><th>Q</th><th>Result</th><th>Time taken</th></tr></thead><tbody>${r.map(x=>`<tr><td>${x.ts?new Date(x.ts).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):'-'}</td><td>${esc(x.ch)}</td><td>${esc(x.tp)}</td><td>${x.q}</td><td style="color:${x.res==='Correct'?'var(--g)':'var(--r)'}"><b>${x.res}</b></td><td>${x.secs?fmtL(x.secs):'-'}</td></tr>`).join('')}</tbody></table></div>`});
+  if(sess.length)h+=`<div style="margin-top:10px;font-weight:700">Older practice sessions (question-wise date n/a)</div><div class="tw"><table class="adm"><thead><tr><th>Date</th><th>Chapter</th><th>Topic</th><th>Attempted</th><th>Correct</th><th>Time</th></tr></thead><tbody>${sess.map(x=>`<tr><td>${pgDay(x.ts)}</td><td>${esc(x.ch)}</td><td>${esc(x.tp)}</td><td>${x.att}</td><td>${x.ok}</td><td>${x.secs?fmtL(x.secs):'-'}</td></tr>`).join('')}</tbody></table></div>`;
+  if(ex.length)h+=`<div style="margin-top:10px;font-weight:700">Practice exams (${ex.length})</div>`+examHtml(s,ssRange().fr,ssRange().to);
+  $('#ss_out').innerHTML=h;$('#ss_m').textContent=''}
+function ssCsv(){
+  const d=ssData();if(!d)return;const{s,at,sess,ex}=d;
+  const hd=['Student','Std','Div','Year','Date','Time','Chapter','Topic','Question no','Result','Time taken (sec)'];
+  const L=[hd];
+  at.forEach(a=>L.push([s.name,s.std||'',s.div||'',s.yr||'',a.ts?pgDay(a.ts):'Date n/a',a.ts?new Date(a.ts).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):'',a.ch,a.tp,a.q,a.res,a.secs||'']));
+  sess.forEach(x=>L.push([s.name,s.std||'',s.div||'',s.yr||'',pgDay(x.ts),'',x.ch,x.tp,'Session total: '+x.att+' attempted, '+x.ok+' correct','',x.secs||'']));
+  ex.forEach(e=>L.push([s.name,s.std||'',s.div||'',s.yr||'',pgDay(e.t),new Date(e.t).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),(e.kind==='wrong'?'Wrong Q exam':e.kind==='mock'?'Mock test':'Practice paper'),e.mix||'','Score '+e.score+'/'+e.max,'','']));
+  if(L.length===1)return $('#ss_m').textContent='Export ke liye koi data nahi.';
+  const csv='\ufeff'+L.map(r=>r.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const l=document.createElement('a');l.href=u;l.download='SVV_'+s.name.replace(/[^A-Za-z0-9]+/g,'_')+'_'+(d.f||'start')+'_to_'+(d.t||'today')+'.csv';l.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+function ssPdf(){
+  const s=SSR.find(x=>x.id===SSID);if(!s)return;
+  ['rfs','rfd','rfy','rfb'].forEach(i=>{const e=$('#'+i);if(e)e.value=''});const fc=$('#rfc');if(fc)fc.value='';
+  $('#rst').value=s.id;$('#rdf').value=$('#ss_f').value;$('#rdt').value=$('#ss_t').value;admPdf()}
 function examList(s){return((s.tx&&s.tx.h)||[]).slice()}
 function examCell(s){const h=examList(s);if(!h.length)return'-';const l=h[h.length-1];return '<b>'+h.length+'</b> exam(s) · last '+l.score+'/'+l.max}
 function examHtml(s,fr,to){
